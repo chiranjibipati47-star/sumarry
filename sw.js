@@ -1,5 +1,5 @@
 // Fresh copy when online, last saved copy when offline.
-const NAME = 'samury-15', SHELL = ['./', 'app.css', 'app.js', 'draw.js', 'manifest.webmanifest', 'fonts/hanken.woff2', 'fonts/antonio.woff2', 'fonts/caslon.woff2', 'fonts/patrick.woff2', 'data/library.json'];
+const NAME = 'samury-16', SHELL = ['./', 'app.css', 'app.js', 'draw.js', 'manifest.webmanifest', 'fonts/hanken.woff2', 'fonts/antonio.woff2', 'fonts/caslon.woff2', 'fonts/patrick.woff2', 'data/library.json'];
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(NAME); const now = u => new Request(u, { cache: 'reload' }); await c.addAll(SHELL.map(now));
   const { books } = await (await c.match('data/library.json')).json(); await c.addAll(books.map(b => now(`data/${b.id}.json`)));

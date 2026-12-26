@@ -13,7 +13,7 @@ const rich = s => esc(s).replace(/==(.+?)==/g, '<mark>$1</mark>');
 const cover = b => `<div class="cover">${b.art ? `<img alt="" src="data:image/svg+xml,${encodeURIComponent(b.art)}"><span>${esc(b.coverTitle ?? b.title)}</span>` : `<img alt="Cover of ${esc(b.title)}" src="${esc(b.cover)}">`}</div>`;
 const bar = p => `<div class="bar"><i style="width:${Math.round(p * 100)}%"></i></div>`;
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const k = Math.random() * (i + 1) | 0; [a[i], a[k]] = [a[k], a[i]]; } return a; };
-const DEEP = [['#9c1d30', '#ffd9b5'], ['#043057', '#f3cfa6'], ['#1d5a56', '#fbd3a8'], ['#5b2a5e', '#ffd0ea'], ['#7a3b12', '#ffd9b0'], ['#22361f', '#e6e3a8'], ['#0f4557', '#ffd3d6'], ['#2a2a66', '#ffe08a'], ['#1c4a33', '#ffd98f'], ['#5a4308', '#f3e2a9'], ['#23424a', '#cfe3dd']];
+const DEEP = [['#9c1d30', '#ffd9b5'], ['#043057', '#f3cfa6'], ['#1d5a56', '#fbd3a8'], ['#5b2a5e', '#ffd0ea'], ['#7a3b12', '#ffd9b0'], ['#22361f', '#e6e3a8'], ['#0f4557', '#ffd3d6'], ['#2a2a66', '#ffe08a'], ['#1c4a33', '#ffd98f'], ['#5a4308', '#f3e2a9'], ['#23424a', '#cfe3dd'], ['#6b2a1e', '#f7c9b6']];
 const deep = b => { const [d, t] = DEEP[b.look ?? 0]; return `--deep:${d};--tint:${t}`; };
 const BANDS = ['#ffd35c', '#c8b6b2', '#ffbdf0', '#8fabe6', '#9db07c', '#ffb08f'];
 const big = c => c.title.length <= 21 ? [c.title, c.short] : [c.short, c.title];
