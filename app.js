@@ -31,7 +31,7 @@ const V = {
     const { categories, books } = await load('library'), last = store.get('last'), cur = books.find(b => b.id === last?.book) || books.find(b => !b.sample) || books[0];
     const n = done(cur.id).length, next = n >= cur.chapters ? 'all' : 'c' + (last?.ch || 1);
     const list = books.filter(b => cat === 'All' || b.categories.includes(cat));
-    return `<div class="w lib top"><h1>Your books</h1>
+    return `<div class="w lib top"><div class="head"><h1>Your books</h1><button id="update" data-update><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg><span>Update</span></button></div><p id="news" class="small" role="status">${esc(takeNews())}</p>
 <a class="now" href="#b-${cur.id}-${next}">${cover({ ...cur, coverTitle: '' })}<span><span class="small">${n || last ? 'Continue reading' : 'Start here'}</span><b>${esc(cur.title)}</b>${bar(n / cur.chapters)}<span class="small">${n} of ${cur.chapters} parts done</span></span></a>
 <div class="chips" role="group" aria-label="Category">${['All', ...categories].map(c => `<button data-cat="${esc(c)}" aria-pressed="${c === cat}">${esc(c)}</button>`).join('')}</div>
 <div class="grid">${list.map(b => `<a href="#b-${b.id}">${cover(b)}<b>${esc(b.title)}</b><div class="soft small">${esc(b.author)}${b.sample ? ', sample' : ''}</div></a>`).join('')}<div class="slot hand">${list.length ? 'Your next book goes here' : `No ${esc(cat.toLowerCase())} books yet`}</div></div></div>`;
@@ -91,6 +91,30 @@ function practice(book, one, all = [book]) {
   return `<div class="w top">${head}<p style="margin:14px 0 8px">You know ${known} of ${pool.length} questions well. The ones you miss come back first.</p>${bar(known / pool.length)}<section>${ask(pick)}</section><button class="btn" data-again>Give me 8 more</button></div>`;
 }
 
+// Update button: download every file again, then restart. Saved answers live in localStorage and are not touched.
+const takeNews = () => { try { const n = sessionStorage.getItem('news') || ''; sessionStorage.removeItem('news'); return n; } catch { return ''; } };
+async function update(btn) {
+  const label = btn.querySelector('span'), news = document.getElementById('news');
+  btn.disabled = true; label.textContent = 'Updating'; news.textContent = '';
+  try {
+    const before = (await load('library')).books.map(b => b.id), fresh = async u => { const r = await fetch(u, { cache: 'reload' }); if (!r.ok) throw Error(u + ' ' + r.status); return [u, r]; };
+    if (!navigator.onLine) throw Error('offline');
+    const first = await fresh('data/library.json'), { books } = await first[1].clone().json();
+    const files = [first, ...await Promise.all(['./', 'app.css', 'app.js', 'draw.js', 'manifest.webmanifest', ...books.map(b => `data/${b.id}.json`)].map(fresh))];
+    try {
+      const name = (await caches.keys()).find(k => k.startsWith('samury-'));
+      if (name) { const c = await caches.open(name); await Promise.all(files.map(([u, r]) => c.put(u, r))); }
+      await (await navigator.serviceWorker.getRegistration())?.update();
+    } catch (e) { console.warn(e); }
+    const added = books.filter(b => !before.includes(b.id)).map(b => b.title);
+    try { sessionStorage.setItem('news', added.length ? `Added: ${added.join(', ')}` : 'You have the latest version.'); } catch {}
+    location.reload();
+  } catch (e) {
+    console.warn(e); btn.disabled = false; label.textContent = 'Update';
+    news.textContent = 'Could not update. Check your internet connection and try again.';
+  }
+}
+
 let token = 0;
 async function route() {
   const me = ++token, h = location.hash.slice(1) || 'library', m = h.match(/^b-([a-z0-9]+)(?:-(?:c(\d+)|(all|sheet|quiz)))?$/);
@@ -106,7 +130,8 @@ addEventListener('hashchange', route);
 
 app.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
-  if (t.dataset.cat) { cat = t.dataset.cat; const x = t.parentNode.scrollLeft; route().then(() => { app.querySelector('.chips').scrollLeft = x; }); }
+  if ('update' in t.dataset) update(t);
+  else if (t.dataset.cat) { cat = t.dataset.cat; const x = t.parentNode.scrollLeft; route().then(() => { app.querySelector('.chips').scrollLeft = x; }); }
   else if (t.dataset.q) {
     const s = saved(), id = t.dataset.q, on = !s.includes(id);
     store.set('quotes', on ? [...s, id] : s.filter(x => x !== id)); t.setAttribute('aria-pressed', on); t.textContent = on ? 'Saved' : 'Save';
@@ -122,5 +147,5 @@ app.addEventListener('click', e => {
 });
 app.addEventListener('input', e => { if ('w' in e.target.dataset) { const s = store.get('sheet', {}); s[e.target.id] = e.target.value; store.set('sheet', s); } });
 Promise.all(['700 20px Gabarito', '400 20px Hand'].map(x => document.fonts.load(x))).catch(() => {}).then(route); // infographics measure text, so the fonts come first
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
