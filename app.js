@@ -13,7 +13,7 @@ const rich = s => esc(s).replace(/==(.+?)==/g, '<mark>$1</mark>');
 const cover = b => `<div class="cover">${b.art ? `<img alt="" src="data:image/svg+xml,${encodeURIComponent(b.art)}"><span>${esc(b.coverTitle ?? b.title)}</span>` : `<img alt="Cover of ${esc(b.title)}" src="${esc(b.cover)}">`}</div>`;
 const bar = p => `<div class="bar"><i style="width:${Math.round(p * 100)}%"></i></div>`;
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const k = Math.random() * (i + 1) | 0; [a[i], a[k]] = [a[k], a[i]]; } return a; };
-const DEEP = [['#9c1d30', '#ffd9b5'], ['#043057', '#f3cfa6'], ['#1d5a56', '#fbd3a8'], ['#5b2a5e', '#ffd0ea'], ['#7a3b12', '#ffd9b0'], ['#22361f', '#e6e3a8'], ['#0f4557', '#ffd3d6'], ['#2a2a66', '#ffe08a'], ['#1c4a33', '#ffd98f'], ['#5a4308', '#f3e2a9'], ['#23424a', '#cfe3dd'], ['#6b2a1e', '#f7c9b6'], ['#44500f', '#e3efb0']];
+const DEEP = [['#9c1d30', '#ffd9b5'], ['#043057', '#f3cfa6'], ['#1d5a56', '#fbd3a8'], ['#5b2a5e', '#ffd0ea'], ['#7a3b12', '#ffd9b0'], ['#22361f', '#e6e3a8'], ['#0f4557', '#ffd3d6'], ['#2a2a66', '#ffe08a'], ['#1c4a33', '#ffd98f'], ['#5a4308', '#f3e2a9'], ['#23424a', '#cfe3dd'], ['#6b2a1e', '#f7c9b6'], ['#44500f', '#e3efb0'], ['#74301a', '#f4d9c4']];
 const deep = b => { const [d, t] = DEEP[b.look ?? 0]; return `--deep:${d};--tint:${t}`; };
 const BANDS = ['#ffd35c', '#c8b6b2', '#ffbdf0', '#8fabe6', '#9db07c', '#ffb08f'];
 const big = c => c.title.length <= 21 ? [c.title, c.short] : [c.short, c.title];
@@ -53,7 +53,7 @@ const V = {
   async chapter(id, n) {
     const b = await load(id), c = b.chapters.find(x => x.n === n); store.set('last', { book: id, ch: n });
     const at = b.chapters.indexOf(c) + 1, last = at === b.chapters.length;
-    return `<div class="stack" style="${deep(b)}"><header class="sheet deep"><div class="w top"><a class="back" href="#b-${id}">← ${esc(b.title)}</a><div class="tall" aria-hidden="true">${c.mark || c.n || 'i'}</div><div class="art">${Draw.icon(c.icon || c.points[0].icon, '')}</div><p class="cap">${esc(c.label || `Chapter ${n} of ${b.chapters.filter(x => !x.label).length}`)}: ${esc(c.title)}</p><h1 style="margin-bottom:20px">${esc(c.short)}</h1>${bar(at / b.chapters.length)}</div></header>
+    return `<div class="stack" style="${deep(b)}"><header class="sheet deep"><div class="w top"><a class="back" href="#b-${id}">← ${esc(b.title)}</a><div class="tall${String(c.mark || c.n).length > 2 ? ' long' : ''}" aria-hidden="true">${c.mark || c.n || 'i'}</div><div class="art">${Draw.icon(c.icon || c.points[0].icon, '')}</div><p class="cap">${esc(c.label || `Chapter ${n} of ${b.chapters.filter(x => !x.label).length}`)}: ${esc(c.title)}</p><h1 style="margin-bottom:20px">${esc(c.short)}</h1>${bar(at / b.chapters.length)}</div></header>
 <div class="sheet sand"><div class="w"><p class="big">${rich(c.idea)}</p></div></div></div><div class="w">
 <figure><h2>${esc(c.graphic.title)}</h2>${Draw.graphic(c.graphic, c.graphic.title + '. ' + c.points.map(p => p.h).join('. '))}</figure>
 <section><h2>What to remember</h2><ul class="pts">${c.points.map((p, i) => `<li>${Draw.icon(p.icon, ['yellow', 'teal', 'coral', 'blue'][i % 4])}<div><h3>${esc(p.h)}</h3><p>${rich(p.t)}</p></div></li>`).join('')}</ul></section>
