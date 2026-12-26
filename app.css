@@ -43,7 +43,7 @@ nav#tabs{position:fixed;inset:auto 0 0;display:flex;justify-content:center;backg
 .back{display:inline-flex;align-items:center;min-height:44px;font-weight:800;text-decoration:none;gap:6px}
 .sample{background:var(--yellow);color:var(--on);border-radius:10px;padding:10px 14px;font-size:15px;margin-top:18px}
 .big{font:700 clamp(23px,6.2vw,30px)/1.24 Gabarito,sans-serif;text-wrap:pretty}
-mark{background:var(--mark);color:var(--on);padding:.06em .22em;margin:0 .06em 0 -.04em;border-radius:.28em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+mark{background:var(--mark);color:var(--on);padding:.06em .22em;margin:0 0 0 -.04em;border-radius:.28em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 section{margin:34px 0}section>h2{margin-bottom:14px}
 .toc{list-style:none;margin:0;padding:0}.toc a{display:grid;grid-template-columns:42px 1fr;gap:12px;align-items:center;padding:12px 0;text-decoration:none;border-bottom:1px solid var(--line);min-height:60px}
 .toc b{display:block;line-height:1.25}.num{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:700 18px Gabarito,sans-serif;background:var(--panel)}
@@ -64,3 +64,4 @@ label{display:block;font-weight:700;margin:16px 0 6px}textarea{width:100%;min-he
 .sum p+p{margin-top:14px}.score{font:800 64px/1 Gabarito,sans-serif}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(prefers-reduced-motion:no-preference){.btn:active,.q button:active{transform:scale(.98)}}
+@media(min-width:700px){.lib{max-width:960px}.lib .grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:30px 26px}.lib .grid .cover{font-size:27px}.lib .chips{flex-wrap:wrap}.lib .now{grid-template-columns:150px 1fr;padding:24px}figure svg{max-width:540px;margin:0 auto}}

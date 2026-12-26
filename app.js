@@ -31,7 +31,7 @@ const V = {
     const { categories, books } = await load('library'), last = store.get('last'), cur = books.find(b => b.id === last?.book) || books.find(b => !b.sample) || books[0];
     const n = done(cur.id).length, next = n >= cur.chapters ? 'all' : 'c' + (last?.ch || 1);
     const list = books.filter(b => cat === 'All' || b.categories.includes(cat));
-    return `<div class="w top"><h1>Your books</h1>
+    return `<div class="w lib top"><h1>Your books</h1>
 <a class="now" href="#b-${cur.id}-${next}">${cover({ ...cur, coverTitle: '' })}<span><span class="small">${n || last ? 'Continue reading' : 'Start here'}</span><b>${esc(cur.title)}</b>${bar(n / cur.chapters)}<span class="small">${n} of ${cur.chapters} parts done</span></span></a>
 <div class="chips" role="group" aria-label="Category">${['All', ...categories].map(c => `<button data-cat="${esc(c)}" aria-pressed="${c === cat}">${esc(c)}</button>`).join('')}</div>
 <div class="grid">${list.map(b => `<a href="#b-${b.id}">${cover(b)}<b>${esc(b.title)}</b><div class="soft small">${esc(b.author)}${b.sample ? ', sample' : ''}</div></a>`).join('')}<div class="slot hand">${list.length ? 'Your next book goes here' : `No ${esc(cat.toLowerCase())} books yet`}</div></div></div>`;
