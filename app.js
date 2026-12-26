@@ -84,9 +84,11 @@ ${c.quotes.map((q, i) => quote(q, `${id}-${n}-${i}`, b.author)).join('<br>')}
   },
   async quotes() {
     const { books } = await load('library'), all = await Promise.all(books.map(b => load(b.id)));
-    const list = all.flatMap(b => b.chapters.flatMap(c => c.quotes.map((q, i) => ({ q, id: `${b.id}-${c.n}-${i}`, from: `${b.author}, ${b.title}` })))), s = saved();
-    const mine = list.filter(q => s.includes(q.id)), rest = list.filter(q => !s.includes(q.id)), show = a => `<div class="quotes">${a.map(q => quote(q.q, q.id, q.from)).join('')}</div>`;
-    return `<div class="w top"><h1>Quotes</h1>${mine.length ? `<section><h2>Saved</h2>${show(mine)}</section>` : ''}<section>${mine.length ? '<h2>More from your books</h2>' : ''}${show(rest)}</section></div>`;
+    const sets = all.map(b => ({ b, list: b.chapters.flatMap(c => c.quotes.map((q, i) => ({ q, id: `${b.id}-${c.n}-${i}`, from: c.label || 'Chapter ' + c.n }))) })).filter(x => x.list.length);
+    const s = saved(), show = l => `<div class="quotes">${l.map(q => quote(q.q, q.id, q.from)).join('')}</div>`, num = n => `${n} ${n === 1 ? 'quote' : 'quotes'}`;
+    const mine = sets.map(x => ({ b: x.b, list: x.list.filter(q => s.includes(q.id)) })).filter(x => x.list.length), cur = store.get('last')?.book;
+    const fold = (open, pic, h, sub, body) => `<details class="fold"${open ? ' open' : ''}><summary>${pic}<span><b>${esc(h)}</b><span class="small">${esc(sub)}</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>${body}</details>`;
+    return `<div class="w top"><h1>Quotes</h1><p class="soft" style="margin:10px 0 18px">Tap a book to see its quotes.</p>${mine.length ? fold(false, Draw.icon('heart', 'coral'), 'Saved', num(mine.reduce((n, x) => n + x.list.length, 0)), mine.map(x => `<h3>${esc(x.b.title)}</h3>${show(x.list)}`).join('')) : ''}${sets.map(x => fold(x.b.id === cur, cover(x.b), x.b.title, `${x.b.author}. ${num(x.list.length)}`, show(x.list))).join('')}</div>`;
   }
 };
 function practice(book, one, all = [book]) {
@@ -141,7 +143,7 @@ app.addEventListener('click', e => {
   else if ('update' in t.dataset) update(t);
   else if (t.dataset.q) {
     const s = saved(), id = t.dataset.q, on = !s.includes(id);
-    store.set('quotes', on ? [...s, id] : s.filter(x => x !== id)); t.setAttribute('aria-pressed', on); t.textContent = on ? 'Saved' : 'Save';
+    store.set('quotes', on ? [...s, id] : s.filter(x => x !== id)); app.querySelectorAll('[data-q]').forEach(x => { if (x.dataset.q === id) { x.setAttribute('aria-pressed', on); x.textContent = on ? 'Saved' : 'Save'; } });
   } else if (t.dataset.finish) {
     const d = store.get('done', {}), k = t.dataset.finish; d[k] = [...new Set([...(d[k] || []), +t.dataset.n])]; store.set('done', d); location.hash = t.dataset.to;
   } else if ('again' in t.dataset) route();
