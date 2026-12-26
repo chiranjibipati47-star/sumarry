@@ -82,14 +82,14 @@ label{display:block;font-weight:700;margin:16px 0 6px}textarea{width:100%;min-he
 .now .tall{font-size:112px;font-weight:500}.now .tall small{font-size:.45em;opacity:.6}.now b{display:block;font-size:24px;line-height:1.05;letter-spacing:-.03em;margin:2px 0 12px}.now .bar{background:#ffffff2e}
 .shelves{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:34px;margin-top:34px}
 .sh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}.sh span{color:var(--soft);font-size:15px}.sh h2{font-size:21px}
-.shelf{position:relative;margin:0 -8px}.shelf .row{display:flex;gap:14px;overflow-x:auto;padding:4px 26px 20px;scrollbar-width:none}
+.shelf{position:relative;margin:0 -8px;border-radius:16px;overflow:hidden;background:light-dark(#fbe6cd,#2b221a);box-shadow:inset 0 9px 14px -8px light-dark(#7a4a1e66,#000)}.shelf .row{display:flex;gap:14px;overflow-x:auto;padding:20px 20px 16px;scrollbar-width:none}
 .shelf .row a,.shelf .slot{flex:0 0 min(35vw,150px);text-decoration:none}.shelf .cover{font-size:clamp(17px,4.7vw,21px)}
-.shelf .slot{aspect-ratio:3/4;border:2px dashed var(--line);border-radius:4px;display:grid;place-content:center;text-align:center;color:var(--soft);font-size:15px;font-weight:600;padding:0 10px 46px}
-.shelf:after{content:"";position:absolute;inset:auto 0 0;height:72px;border-radius:9px;pointer-events:none;background:radial-gradient(circle at 16px 50%,#fff 0 2px,#8b8783 5px,#0000 6px),radial-gradient(circle at calc(100% - 16px) 50%,#fff 0 2px,#8b8783 5px,#0000 6px),var(--glass);border:1px solid #ffffff59;box-shadow:0 7px 14px #0000001f}
+.shelf .slot{aspect-ratio:3/4;border:2px dashed light-dark(#d9b48c,#5a4634);border-radius:4px;display:grid;place-content:center;text-align:center;color:var(--soft);font-size:15px;font-weight:600;padding:0 10px}
+.shelf:after{content:"";position:absolute;inset:auto 0 0;height:16px;pointer-events:none;background:linear-gradient(light-dark(#fff3e2,#5a4634) 0 4px,light-dark(#eec79b,#43321f) 4px)}
 @media(min-width:700px){figure svg{max-width:540px;margin:0 auto}}
 .head{min-height:44px}#update{margin-left:auto}nav#tabs{z-index:9}@media(max-width:390px){#tabs a{padding:0 12px;gap:6px;font-size:14px}}
 blockquote:nth-of-type(4n+2){background:#ffbdf0}blockquote:nth-of-type(4n+3){background:var(--blue)}blockquote:nth-of-type(4n){background:var(--teal)}
-.shelf:after{height:54px}.shelf .row{padding-bottom:14px}
+
 .sheet.deep+.w{padding-top:1px}
 /* day and night switch: the button names the mode you would change to */
 #mode{position:absolute;z-index:5;right:max(20px,calc(50% - 320px));top:calc(22px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--panel);font-weight:700;cursor:pointer;flex:none}

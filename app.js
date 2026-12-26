@@ -13,10 +13,9 @@ const rich = s => esc(s).replace(/==(.+?)==/g, '<mark>$1</mark>');
 const cover = b => `<div class="cover">${b.art ? `<img alt="" src="data:image/svg+xml,${encodeURIComponent(b.art)}"><span>${esc(b.coverTitle ?? b.title)}</span>` : `<img alt="Cover of ${esc(b.title)}" src="${esc(b.cover)}">`}</div>`;
 const bar = p => `<div class="bar"><i style="width:${Math.round(p * 100)}%"></i></div>`;
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const k = Math.random() * (i + 1) | 0; [a[i], a[k]] = [a[k], a[i]]; } return a; };
-const DEEP = [['#9c1d30', '#ffd9b5'], ['#043057', '#f3cfa6'], ['#1d5a56', '#fbd3a8'], ['#5b2a5e', '#ffd0ea'], ['#7a3b12', '#ffd9b0'], ['#22361f', '#e6e3a8']];
+const DEEP = [['#9c1d30', '#ffd9b5'], ['#043057', '#f3cfa6'], ['#1d5a56', '#fbd3a8'], ['#5b2a5e', '#ffd0ea'], ['#7a3b12', '#ffd9b0'], ['#22361f', '#e6e3a8'], ['#0f4557', '#ffd3d6']];
 const deep = b => { const [d, t] = DEEP[b.look ?? 0]; return `--deep:${d};--tint:${t}`; };
 const BANDS = ['#ffd35c', '#c8b6b2', '#ffbdf0', '#8fabe6', '#9db07c', '#ffb08f'];
-const GLASS = { 'Self-help': '#f59a3cb0', Productivity: '#4fae7ab0', Money: '#5a9f4cb0', Marketing: '#2b9bf0a8', Business: '#7d6bf0a8', Health: '#f0607ea8', Fiction: '#e2b92bb0' };
 const big = c => c.title.length <= 21 ? [c.title, c.short] : [c.short, c.title];
 const bands = (b, d) => `<ol class="bands">${b.chapters.map((c, i) => { const [h, t] = big(c), ok = d.includes(c.n); return `<li class="${ok ? 'done' : ''}" style="z-index:${b.chapters.length - i};background:${BANDS[i % 6]}"><a href="#b-${b.id}-c${c.n}"><div class="w"><span class="num">${ok ? '✓' : c.n || 'i'}</span><span><b>${esc(h)}</b><span class="small">${esc(t)}</span></span>${Draw.icon(c.icon || c.points[0].icon, '')}</div></a></li>`; }).join('')}</ol>`;
 
@@ -38,7 +37,7 @@ const V = {
   async library() {
     const { categories, books } = await load('library'), last = store.get('last'), cur = books.find(b => b.id === last?.book) || books.find(b => !b.sample) || books[0];
     const n = done(cur.id).length, next = n >= cur.chapters ? 'all' : 'c' + (last?.ch ?? 1);
-    const shelf = c => { const l = books.filter(b => b.categories[0] === c); return l.length ? `<section style="margin:0"><div class="sh"><h2>${esc(c)}</h2><span>${l.length} ${l.length > 1 ? 'books' : 'book'}</span></div><div class="shelf" style="--glass:${GLASS[c]}"><div class="row">${l.map(b => `<a href="#b-${b.id}" aria-label="${esc(b.title)} by ${esc(b.author)}">${cover(b)}</a>`).join('')}<div class="slot">Next book</div></div></div></section>` : ''; };
+    const shelf = c => { const l = books.filter(b => b.categories[0] === c); return l.length ? `<section style="margin:0"><div class="sh"><h2>${esc(c)}</h2><span>${l.length} ${l.length > 1 ? 'books' : 'book'}</span></div><div class="shelf"><div class="row">${l.map(b => `<a href="#b-${b.id}" aria-label="${esc(b.title)} by ${esc(b.author)}">${cover(b)}</a>`).join('')}<div class="slot">Next book</div></div></div></section>` : ''; };
     return `<div class="w lib top"><div class="head">${mode}<button id="update" data-update><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg><span>Update</span></button></div><p id="news" class="small" role="status">${esc(takeNews())}</p>
 <h1 class="title"><span>My</span><b>BOOKS</b></h1>
 <a class="now" style="${deep(cur)}" href="#b-${cur.id}-${next}"><span class="tall">${n}<small>/${cur.chapters}</small></span><span><span class="small">${n || last ? 'Continue reading' : 'Start here'}</span><b>${esc(cur.title)}</b>${bar(n / cur.chapters)}</span></a>
