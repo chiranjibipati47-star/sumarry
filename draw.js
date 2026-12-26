@@ -139,6 +139,14 @@ const Draw = (() => {
       s += line(170, 82, 190, 82, { w: 4 }) + line(180, 72, 180, 92, { w: 4 }) + arrow(180, 140, 180, 174, 0, { w: 3 });
       return [s + box(40, 184, 280, 92, 'coral') + icon(g.c.icon, 84, 230, 48, ON) + text(210, 230, g.c.h, { size: 22, w: 196, on: 1, head: 1 }), 292];
     },
+    // three overlapping circles: {circles:[{icon,h} top, left, right], centre}
+    circles(g) {
+      const at = [[180, 118], [118, 224], [242, 224]], put = [[180, 40], [74, 200], [286, 200]]; let s = '';
+      at.forEach(([x, y], i) => { s += `<circle cx="${x}" cy="${y}" r="106" fill="${C[col(g.circles[i], i)]}" opacity=".82"/>`; });
+      at.forEach(([x, y]) => { s += circle(x, y, 106); });
+      g.circles.forEach((o, i) => { const [x, y] = put[i]; s += icon(o.icon, x, y, 36, ON) + text(x, y + 24, o.h, { size: 18, w: i ? 96 : 130, on: 1, head: 1, top: 1 }); });
+      return [s + circle(180, 190, 37, 'plain') + text(180, 190, g.centre, { size: 16.5, w: 66, head: 1 }), 344];
+    },
     // a chain read downwards: {links:[{icon,h,t}]}
     chain(g) {
       let s = '', y = 12;
