@@ -13,7 +13,12 @@ const rich = s => esc(s).replace(/==(.+?)==/g, '<mark>$1</mark>');
 const cover = b => `<div class="cover">${b.art ? `<img alt="" src="data:image/svg+xml,${encodeURIComponent(b.art)}"><span>${esc(b.coverTitle ?? b.title)}</span>` : `<img alt="Cover of ${esc(b.title)}" src="${esc(b.cover)}">`}</div>`;
 const bar = p => `<div class="bar"><i style="width:${Math.round(p * 100)}%"></i></div>`;
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const k = Math.random() * (i + 1) | 0; [a[i], a[k]] = [a[k], a[i]]; } return a; };
-let cat = 'All';
+const DEEP = [['#9c1d30', '#ffd9b5'], ['#043057', '#f3cfa6'], ['#1d5a56', '#fbd3a8'], ['#5b2a5e', '#ffd0ea'], ['#7a3b12', '#ffd9b0'], ['#22361f', '#e6e3a8']];
+const deep = b => { const [d, t] = DEEP[b.look ?? 0]; return `--deep:${d};--tint:${t}`; };
+const BANDS = ['#ffd35c', '#c8b6b2', '#ffbdf0', '#8fabe6', '#9db07c', '#ffb08f'];
+const GLASS = { 'Self-help': '#f59a3cb0', Productivity: '#4fae7ab0', Money: '#5a9f4cb0', Marketing: '#2b9bf0a8', Business: '#7d6bf0a8', Health: '#f0607ea8', Fiction: '#e2b92bb0' };
+const big = c => c.title.length <= 21 ? [c.title, c.short] : [c.short, c.title];
+const bands = (b, d) => `<ol class="bands">${b.chapters.map((c, i) => { const [h, t] = big(c), ok = d.includes(c.n); return `<li class="${ok ? 'done' : ''}" style="z-index:${b.chapters.length - i};background:${BANDS[i % 6]}"><a href="#b-${b.id}-c${c.n}"><div class="w"><span class="num">${ok ? '✓' : c.n || 'i'}</span><span><b>${esc(h)}</b><span class="small">${esc(t)}</span></span>${Draw.icon(c.icon || c.points[0].icon, '')}</div></a></li>`; }).join('')}</ol>`;
 
 const saved = () => store.get('quotes', []);
 const quote = (q, id, from) => `<blockquote><p>“${esc(q)}”</p><footer><span>${esc(from)}</span><button class="save" data-q="${id}" aria-pressed="${saved().includes(id)}">${saved().includes(id) ? 'Saved' : 'Save'}</button></footer></blockquote>`;
@@ -30,25 +35,24 @@ const V = {
   async library() {
     const { categories, books } = await load('library'), last = store.get('last'), cur = books.find(b => b.id === last?.book) || books.find(b => !b.sample) || books[0];
     const n = done(cur.id).length, next = n >= cur.chapters ? 'all' : 'c' + (last?.ch ?? 1);
-    const list = books.filter(b => cat === 'All' || b.categories.includes(cat));
-    return `<div class="w lib top"><div class="head"><h1>Your books</h1><button id="update" data-update><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg><span>Update</span></button></div><p id="news" class="small" role="status">${esc(takeNews())}</p>
-<a class="now" href="#b-${cur.id}-${next}">${cover({ ...cur, coverTitle: '' })}<span><span class="small">${n || last ? 'Continue reading' : 'Start here'}</span><b>${esc(cur.title)}</b>${bar(n / cur.chapters)}<span class="small">${n} of ${cur.chapters} parts done</span></span></a>
-<div class="chips" role="group" aria-label="Category">${['All', ...categories].map(c => `<button data-cat="${esc(c)}" aria-pressed="${c === cat}">${esc(c)}</button>`).join('')}</div>
-<div class="grid">${list.map(b => `<a href="#b-${b.id}">${cover(b)}<b>${esc(b.title)}</b><div class="soft small">${esc(b.author)}${b.sample ? ', sample' : ''}</div></a>`).join('')}<div class="slot hand">${list.length ? 'Your next book goes here' : `No ${esc(cat.toLowerCase())} books yet`}</div></div></div>`;
+    const shelf = c => { const l = books.filter(b => b.categories[0] === c); return l.length ? `<section style="margin:0"><div class="sh"><h2>${esc(c)}</h2><span>${l.length} ${l.length > 1 ? 'books' : 'book'}</span></div><div class="shelf" style="--glass:${GLASS[c]}"><div class="row">${l.map(b => `<a href="#b-${b.id}" aria-label="${esc(b.title)} by ${esc(b.author)}">${cover(b)}</a>`).join('')}<div class="slot">Next book</div></div></div></section>` : ''; };
+    return `<div class="w lib top"><div class="head"><span></span><button id="update" data-update><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg><span>Update</span></button></div><p id="news" class="small" role="status">${esc(takeNews())}</p>
+<h1 class="title"><span>My</span><b>BOOKS</b></h1>
+<a class="now" style="${deep(cur)}" href="#b-${cur.id}-${next}"><span class="tall">${n}<small>/${cur.chapters}</small></span><span><span class="small">${n || last ? 'Continue reading' : 'Start here'}</span><b>${esc(cur.title)}</b>${bar(n / cur.chapters)}</span></a>
+<div class="shelves">${[...categories].sort((x, y) => books.filter(b => b.categories[0] === y).length - books.filter(b => b.categories[0] === x).length).map(shelf).join('')}</div></div>`;
   },
   async book(id) {
     const b = await load(id), d = done(id);
-    return `<header class="hero" style="--field:${esc(b.field)}"><div class="w top"><a class="back" href="#library">← Library</a><div class="in">${cover(b)}<div><h1 style="font-size:clamp(25px,7vw,40px)">${esc(b.title)}</h1><p style="margin-top:8px">${esc(b.author)}</p><p class="small">${esc(b.categories.join(', '))}. About ${b.minutes} minutes</p></div></div>${b.sample ? `<p class="sample">${esc(b.sample)}</p>` : ''}</div></header>
-<div class="w"><section><h2>The book in one idea</h2><p class="big">${rich(b.idea)}</p></section>
-<a class="btn" href="#b-${id}-c${b.chapters.find(c => !d.includes(c.n))?.n ?? b.chapters[0].n}">${d.length ? 'Continue' : 'Start reading'}</a>
-<section><h2>Core ideas, in order</h2><ol class="toc">${b.chapters.map(c => `<li class="${d.includes(c.n) ? 'done' : ''}"><a href="#b-${id}-c${c.n}"><span class="num">${d.includes(c.n) ? '✓' : c.n || 'i'}</span><span><b>${esc(c.short)}</b><span class="soft small">${esc(c.title)}</span></span></a></li>`).join('')}</ol></section>
-<div class="rows"><a class="btn" href="#b-${id}-all">Whole book summary</a><a class="btn alt" href="#b-${id}-sheet">My worksheet</a><a class="btn alt" href="#b-${id}-quiz">Quiz me on this book</a></div></div>`;
+    return `<div class="stack" style="${deep(b)}"><header class="sheet deep"><div class="w top"><a class="back" href="#library">← Library</a><div class="pair"><div><span class="tall">${d.length}<small>/${b.chapters.length}</small></span></div>${cover(b)}</div><h1 style="margin-top:20px">${esc(b.title)}</h1><p style="margin-top:10px;font-weight:600">${esc(b.author)}. About ${b.minutes} minutes</p>${b.sample ? `<p class="sample">${esc(b.sample)}</p>` : ''}</div></header>
+<div class="sheet sand"><div class="w"><p class="big">${rich(b.idea)}</p><a class="btn" style="margin-top:22px;background:#0d0d0d;color:#fff" href="#b-${id}-c${b.chapters.find(c => !d.includes(c.n))?.n ?? b.chapters[0].n}">${d.length ? 'Continue' : 'Start reading'}</a></div></div></div>
+<div class="w"><section style="margin-bottom:0"><h2>Core ideas, in order</h2></section></div>${bands(b, d)}
+<div class="w"><div class="rows"><a class="btn" href="#b-${id}-all">Whole book summary</a><a class="btn alt" href="#b-${id}-sheet">My worksheet</a><a class="btn alt" href="#b-${id}-quiz">Quiz me on this book</a></div></div>`;
   },
   async chapter(id, n) {
     const b = await load(id), c = b.chapters.find(x => x.n === n); store.set('last', { book: id, ch: n });
     const at = b.chapters.indexOf(c) + 1, last = at === b.chapters.length;
-    return `<header class="hero" style="--field:${esc(b.field)}"><div class="w top"><a class="back" href="#b-${id}">← ${esc(b.title)}</a>${bar(at / b.chapters.length)}<p style="margin:20px 0 6px;font-weight:700">${esc(c.label || `Chapter ${n} of ${b.chapters.filter(x => !x.label).length}`)}: ${esc(c.title)}</p><h1>${esc(c.short)}</h1></div></header>
-<div class="w"><section><p class="big">${rich(c.idea)}</p></section>
+    return `<div class="stack" style="${deep(b)}"><header class="sheet deep"><div class="w top"><a class="back" href="#b-${id}">← ${esc(b.title)}</a><div class="tall" aria-hidden="true">${c.n || 'i'}</div><div class="art">${Draw.icon(c.icon || c.points[0].icon, '')}</div><p class="cap">${esc(c.label || `Chapter ${n} of ${b.chapters.filter(x => !x.label).length}`)}: ${esc(c.title)}</p><h1 style="margin-bottom:20px">${esc(c.short)}</h1>${bar(at / b.chapters.length)}</div></header>
+<div class="sheet sand"><div class="w"><p class="big">${rich(c.idea)}</p></div></div></div><div class="w">
 <figure><h2>${esc(c.graphic.title)}</h2>${Draw.graphic(c.graphic, c.graphic.title + '. ' + c.points.map(p => p.h).join('. '))}</figure>
 <section><h2>What to remember</h2><ul class="pts">${c.points.map((p, i) => `<li>${Draw.icon(p.icon, ['yellow', 'teal', 'coral', 'blue'][i % 4])}<div><h3>${esc(p.h)}</h3><p>${rich(p.t)}</p></div></li>`).join('')}</ul></section>
 ${c.extra ? `<figure><h2>${esc(c.extra.title)}</h2>${Draw.graphic(c.extra, c.extra.title + '. ' + c.extra.cards.map(k => `${k.h}: ${k.t}`).join(' '))}</figure>` : ''}
@@ -60,7 +64,7 @@ ${c.quotes.map((q, i) => quote(q, `${id}-${n}-${i}`, b.author)).join('<br>')}
   },
   async all(id) {
     const b = await load(id), s = b.summary;
-    return `<header class="hero" style="--field:${esc(b.field)}"><div class="w top"><a class="back" href="#b-${id}">← ${esc(b.title)}</a><h1 style="margin-top:14px">The whole book</h1></div></header>
+    return `<header class="sheet deep" style="${deep(b)}"><div class="w top"><a class="back" href="#b-${id}">← ${esc(b.title)}</a><h1 style="margin-top:14px">The whole book</h1></div></header>
 <div class="w"><section class="sum">${s.text.map(p => `<p>${rich(p)}</p>`).join('')}</section>
 <figure><h2>${esc(s.graphic.title)}</h2>${Draw.graphic(s.graphic, s.graphic.title)}</figure>
 <section><h2>Every core idea</h2><ol class="toc">${b.chapters.map(c => `<li><a href="#b-${id}-c${c.n}"><span class="num">${c.n || 'i'}</span><span><b>${esc(c.short)}</b><span class="small">${esc(c.idea.replace(/==/g, ''))}</span></span></a></li>`).join('')}</ol></section>
@@ -132,7 +136,6 @@ addEventListener('hashchange', route);
 app.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
   if ('update' in t.dataset) update(t);
-  else if (t.dataset.cat) { cat = t.dataset.cat; const x = t.parentNode.scrollLeft; route().then(() => { app.querySelector('.chips').scrollLeft = x; }); }
   else if (t.dataset.q) {
     const s = saved(), id = t.dataset.q, on = !s.includes(id);
     store.set('quotes', on ? [...s, id] : s.filter(x => x !== id)); t.setAttribute('aria-pressed', on); t.textContent = on ? 'Saved' : 'Save';
@@ -147,6 +150,6 @@ app.addEventListener('click', e => {
   }
 });
 app.addEventListener('input', e => { if ('w' in e.target.dataset) { const s = store.get('sheet', {}); s[e.target.id] = e.target.value; store.set('sheet', s); } });
-Promise.all(['700 20px Gabarito', '400 20px Hand'].map(x => document.fonts.load(x))).catch(() => {}).then(route); // infographics measure text, so the fonts come first
+Promise.all(['700 20px Hanken', '400 20px Hand'].map(x => document.fonts.load(x))).catch(() => {}).then(route); // infographics measure text, so the fonts come first
 if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

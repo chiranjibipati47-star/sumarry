@@ -33,14 +33,14 @@ const Draw = (() => {
   };
   const pen = document.createElement('canvas').getContext('2d');
   const wrap = (s, w, size, head) => {
-    const out = ['']; pen.font = `${head ? 700 : 400} ${size}px ${head ? 'Gabarito' : 'Hand'}, sans-serif`;
+    const out = ['']; pen.font = `${head ? 700 : 400} ${size}px ${head ? 'Hanken' : 'Hand'}, sans-serif`;
     for (const t of String(s).split(' ')) { const next = (out.at(-1) + ' ' + t).trim(); if (out.at(-1) && pen.measureText(next).width > w) out.push(t); else out[out.length - 1] = next; }
     return out;
   };
   // Text block. valign: the block is centred on y unless top is set, in which case y is its top edge.
   const text = (x, y, s, { size = 18, w = 300, at = 'middle', on, top, head, soft } = {}) => {
     const L = wrap(s, w, size, head), lh = size * 1.14, y0 = top ? y + size * .85 : y - (L.length - 1) * lh / 2 + size * .33;
-    return `<text text-anchor="${at}" fill="${on ? 'var(--on)' : soft ? 'var(--soft)' : INK}" style="font:${head ? '700' : '400'} ${size}px ${head ? 'Gabarito' : 'Hand'},sans-serif">${L.map((t, i) => `<tspan x="${f(x)}" y="${f(y0 + i * lh)}">${esc(t)}</tspan>`).join('')}</text>`;
+    return `<text text-anchor="${at}" fill="${on ? 'var(--on)' : soft ? 'var(--soft)' : INK}" style="font:${head ? '700' : '400'} ${size}px ${head ? 'Hanken' : 'Hand'},sans-serif">${L.map((t, i) => `<tspan x="${f(x)}" y="${f(y0 + i * lh)}">${esc(t)}</tspan>`).join('')}</text>`;
   };
   const lines = (s, w, size, head) => wrap(s, w, size, head).length;
 
