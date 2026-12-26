@@ -1,0 +1,126 @@
+{
+const app = document.getElementById('app'), esc = Draw.esc;
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('samury.' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('samury.' + k, JSON.stringify(v)); } catch {} }
+};
+// Every book is read through here. When the password is added, only this function changes: it will decrypt.
+const cache = {};
+const load = name => cache[name] ||= fetch(`data/${name}.json`).then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).catch(e => { delete cache[name]; throw e; });
+
+const done = id => store.get('done', {})[id] || [];
+const rich = s => esc(s).replace(/==(.+?)==/g, '<mark>$1</mark>');
+const cover = b => `<div class="cover">${b.art ? `<img alt="" src="data:image/svg+xml,${encodeURIComponent(b.art)}"><span>${esc(b.coverTitle ?? b.title)}</span>` : `<img alt="Cover of ${esc(b.title)}" src="${esc(b.cover)}">`}</div>`;
+const bar = p => `<div class="bar"><i style="width:${Math.round(p * 100)}%"></i></div>`;
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const k = Math.random() * (i + 1) | 0; [a[i], a[k]] = [a[k], a[i]]; } return a; };
+let cat = 'All';
+
+const saved = () => store.get('quotes', []);
+const quote = (q, id, from) => `<blockquote><p>“${esc(q)}”</p><footer><span>${esc(from)}</span><button class="save" data-q="${id}" aria-pressed="${saved().includes(id)}">${saved().includes(id) ? 'Saved' : 'Save'}</button></footer></blockquote>`;
+
+// Practice memory: each question sits in a box from 0 (new or missed) to 4 (well known).
+const boxes = () => store.get('boxes', {});
+const question = (q, id) => `<div class="q" data-id="${id}"><h3>${esc(q.q)}</h3>${shuffle(q.a.map((t, i) => [t, i])).map(([t, i]) => `<button data-i="${i}">${esc(t)}</button>`).join('')}<div class="why" aria-live="polite"></div></div>`;
+const live = {};
+const ask = (list) => list.map(({ q, id }) => (live[id] = q, question(q, id))).join('');
+
+const field = (b, n, f) => { const id = `w-${b.id}-${n}-${f.id}`; return `<label for="${id}">${esc(f.label)}</label><textarea id="${id}" data-w placeholder="${esc(f.ph || '')}">${esc(store.get('sheet', {})[id] || '')}</textarea>`; };
+
+const V = {
+  async library() {
+    const { categories, books } = await load('library'), last = store.get('last'), cur = books.find(b => b.id === last?.book) || books.find(b => !b.sample) || books[0];
+    const n = done(cur.id).length, next = n >= cur.chapters ? 'all' : 'c' + (last?.ch || 1);
+    const list = books.filter(b => cat === 'All' || b.categories.includes(cat));
+    return `<div class="w top"><h1>Your books</h1>
+<a class="now" href="#b-${cur.id}-${next}">${cover({ ...cur, coverTitle: '' })}<span><span class="small">${n || last ? 'Continue reading' : 'Start here'}</span><b>${esc(cur.title)}</b>${bar(n / cur.chapters)}<span class="small">${n} of ${cur.chapters} parts done</span></span></a>
+<div class="chips" role="group" aria-label="Category">${['All', ...categories].map(c => `<button data-cat="${esc(c)}" aria-pressed="${c === cat}">${esc(c)}</button>`).join('')}</div>
+<div class="grid">${list.map(b => `<a href="#b-${b.id}">${cover(b)}<b>${esc(b.title)}</b><div class="soft small">${esc(b.author)}${b.sample ? ', sample' : ''}</div></a>`).join('')}<div class="slot hand">${list.length ? 'Your next book goes here' : `No ${esc(cat.toLowerCase())} books yet`}</div></div></div>`;
+  },
+  async book(id) {
+    const b = await load(id), d = done(id);
+    return `<header class="hero" style="--field:${esc(b.field)}"><div class="w top"><a class="back" href="#library">← Library</a><div class="in">${cover(b)}<div><h1 style="font-size:clamp(25px,7vw,40px)">${esc(b.title)}</h1><p style="margin-top:8px">${esc(b.author)}</p><p class="small">${esc(b.categories.join(', '))}. About ${b.minutes} minutes</p></div></div>${b.sample ? `<p class="sample">${esc(b.sample)}</p>` : ''}</div></header>
+<div class="w"><section><h2>The book in one idea</h2><p class="big">${rich(b.idea)}</p></section>
+<a class="btn" href="#b-${id}-c${b.chapters.find(c => !d.includes(c.n))?.n || 1}">${d.length ? 'Continue' : 'Start chapter 1'}</a>
+<section><h2>Core ideas, in order</h2><ol class="toc">${b.chapters.map(c => `<li class="${d.includes(c.n) ? 'done' : ''}"><a href="#b-${id}-c${c.n}"><span class="num">${d.includes(c.n) ? '✓' : c.n}</span><span><b>${esc(c.short)}</b><span class="soft small">${esc(c.title)}</span></span></a></li>`).join('')}</ol></section>
+<div class="rows"><a class="btn" href="#b-${id}-all">Whole book summary</a><a class="btn alt" href="#b-${id}-sheet">My worksheet</a><a class="btn alt" href="#b-${id}-quiz">Quiz me on this book</a></div></div>`;
+  },
+  async chapter(id, n) {
+    const b = await load(id), c = b.chapters.find(x => x.n === n); store.set('last', { book: id, ch: n });
+    const last = n === b.chapters.length;
+    return `<header class="hero" style="--field:${esc(b.field)}"><div class="w top"><a class="back" href="#b-${id}">← ${esc(b.title)}</a>${bar(n / b.chapters.length)}<p style="margin:20px 0 6px;font-weight:700">${esc(c.label || `Chapter ${n} of ${b.chapters.filter(x => !x.label).length}`)}: ${esc(c.title)}</p><h1>${esc(c.short)}</h1></div></header>
+<div class="w"><section><p class="big">${rich(c.idea)}</p></section>
+<figure><h2>${esc(c.graphic.title)}</h2>${Draw.graphic(c.graphic, c.graphic.title + '. ' + c.points.map(p => p.h).join('. '))}</figure>
+<section><h2>What to remember</h2><ul class="pts">${c.points.map((p, i) => `<li>${Draw.icon(p.icon, ['yellow', 'teal', 'coral', 'blue'][i % 4])}<div><h3>${esc(p.h)}</h3><p>${rich(p.t)}</p></div></li>`).join('')}</ul></section>
+<div class="note hand">${Draw.icon('arrow', '')}<p>${esc(c.note)}</p></div>
+${c.quotes.map((q, i) => quote(q, `${id}-${n}-${i}`, b.author)).join('<br>')}
+<section><h2>Try it</h2><p>${esc(c.task.t)}</p>${c.task.fields.map(f => field(b, n, f)).join('')}<p class="soft small" style="margin-top:8px">Saved on this device as you type.</p></section>
+<section><h2>Quick check</h2>${ask(c.quiz.map((q, i) => ({ q, id: `${id}-${n}-${i}` })))}</section>
+<button class="btn" data-finish="${id}" data-n="${n}" data-to="#b-${id}-${last ? 'all' : 'c' + (n + 1)}">${last ? 'Finish and see the whole book' : 'Done, next chapter'}</button></div>`;
+  },
+  async all(id) {
+    const b = await load(id), s = b.summary;
+    return `<header class="hero" style="--field:${esc(b.field)}"><div class="w top"><a class="back" href="#b-${id}">← ${esc(b.title)}</a><h1 style="margin-top:14px">The whole book</h1></div></header>
+<div class="w"><section class="sum">${s.text.map(p => `<p>${rich(p)}</p>`).join('')}</section>
+<figure><h2>${esc(s.graphic.title)}</h2>${Draw.graphic(s.graphic, s.graphic.title)}</figure>
+<section><h2>Every core idea</h2><ol class="toc">${b.chapters.map(c => `<li><a href="#b-${id}-c${c.n}"><span class="num">${c.n}</span><span><b>${esc(c.short)}</b><span class="small">${esc(c.idea.replace(/==/g, ''))}</span></span></a></li>`).join('')}</ol></section>
+<section><h2>Best quotes</h2><div class="quotes">${b.chapters.flatMap(c => c.quotes.map((q, i) => quote(q, `${id}-${c.n}-${i}`, c.label || 'Chapter ' + c.n))).join('')}</div></section>
+<div class="rows"><a class="btn" href="#b-${id}-quiz">Quiz me on this book</a><a class="btn alt" href="#b-${id}-sheet">My worksheet</a></div></div>`;
+  },
+  async sheet(id) {
+    const b = await load(id);
+    return `<div class="w top"><a class="back" href="#b-${id}">← ${esc(b.title)}</a><h1>My worksheet</h1><p class="soft">Every exercise in one place. Your answers stay on this device.</p>${b.chapters.map(c => `<section><h2>${esc(c.short)}</h2><p>${esc(c.task.t)}</p>${c.task.fields.map(f => field(b, c.n, f)).join('')}</section>`).join('')}</div>`;
+  },
+  async quiz(id) { return practice(await load(id), true); },
+  async review() {
+    const { books } = await load('library'), all = await Promise.all(books.map(b => load(b.id)));
+    return practice(null, false, all);
+  },
+  async quotes() {
+    const { books } = await load('library'), all = await Promise.all(books.map(b => load(b.id)));
+    const list = all.flatMap(b => b.chapters.flatMap(c => c.quotes.map((q, i) => ({ q, id: `${b.id}-${c.n}-${i}`, from: `${b.author}, ${b.title}` })))), s = saved();
+    const mine = list.filter(q => s.includes(q.id)), rest = list.filter(q => !s.includes(q.id)), show = a => `<div class="quotes">${a.map(q => quote(q.q, q.id, q.from)).join('')}</div>`;
+    return `<div class="w top"><h1>Quotes</h1>${mine.length ? `<section><h2>Saved</h2>${show(mine)}</section>` : ''}<section>${mine.length ? '<h2>More from your books</h2>' : ''}${show(rest)}</section></div>`;
+  }
+};
+function practice(book, one, all = [book]) {
+  const bx = boxes(), pool = all.flatMap(b => b.chapters.filter(c => one || done(b.id).includes(c.n)).flatMap(c => c.quiz.map((q, i) => ({ q, id: `${b.id}-${c.n}-${i}` }))));
+  const known = pool.filter(p => (bx[p.id] || 0) >= 2).length;
+  const pick = shuffle(pool).sort((a, b) => (bx[a.id] || 0) - (bx[b.id] || 0)).slice(0, 8);
+  const head = one ? `<a class="back" href="#b-${book.id}">← ${esc(book.title)}</a><h1>Quiz</h1>` : '<h1>Practice</h1>';
+  if (!pool.length) return `<div class="w top">${head}<section>${Draw.icon('brain').replace('<svg', '<svg width="120"')}<p class="big" style="margin:16px 0">Finish a chapter and its questions show up here.</p><a class="btn" href="#library">Go to your books</a></section></div>`;
+  return `<div class="w top">${head}<p style="margin:14px 0 8px">You know ${known} of ${pool.length} questions well. The ones you miss come back first.</p>${bar(known / pool.length)}<section>${ask(pick)}</section><button class="btn" data-again>Give me 8 more</button></div>`;
+}
+
+let token = 0;
+async function route() {
+  const me = ++token, h = location.hash.slice(1) || 'library', m = h.match(/^b-([a-z0-9]+)(?:-(?:c(\d+)|(all|sheet|quiz)))?$/);
+  let html;
+  try { html = m ? await (m[2] ? V.chapter(m[1], +m[2]) : V[m[3] || 'book'](m[1])) : await (['review', 'quotes'].includes(h) ? V[h]() : V.library()); }
+  catch (e) { console.error(e); html = '<div class="w top"><h1>This page did not load</h1><p style="margin:16px 0">Check your connection, then try again.</p><a class="btn" href="#library">Go to your books</a></div>'; }
+  if (me !== token) return;
+  app.innerHTML = html; scrollTo(0, 0); app.focus({ preventScroll: true });
+  const tab = ['review', 'quotes'].includes(h) ? h : 'library';
+  document.querySelectorAll('#tabs a').forEach(a => a.dataset.t === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+}
+addEventListener('hashchange', route);
+
+app.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.cat) { cat = t.dataset.cat; const x = t.parentNode.scrollLeft; route().then(() => { app.querySelector('.chips').scrollLeft = x; }); }
+  else if (t.dataset.q) {
+    const s = saved(), id = t.dataset.q, on = !s.includes(id);
+    store.set('quotes', on ? [...s, id] : s.filter(x => x !== id)); t.setAttribute('aria-pressed', on); t.textContent = on ? 'Saved' : 'Save';
+  } else if (t.dataset.finish) {
+    const d = store.get('done', {}), k = t.dataset.finish; d[k] = [...new Set([...(d[k] || []), +t.dataset.n])]; store.set('done', d); location.hash = t.dataset.to;
+  } else if ('again' in t.dataset) route();
+  else if (t.dataset.i) {
+    const el = t.closest('.q'), q = live[el.dataset.id], ok = +t.dataset.i === q.c, b = boxes();
+    b[el.dataset.id] = ok ? Math.min(4, (b[el.dataset.id] || 0) + 1) : 0; store.set('boxes', b);
+    el.querySelectorAll('button').forEach(x => { x.disabled = true; if (+x.dataset.i === q.c) x.classList.add('ok'); }); if (!ok) t.classList.add('no');
+    el.querySelector('.why').innerHTML = `<b class="${ok ? 'g' : 'b'}">${ok ? 'Correct.' : 'Not quite.'}</b> ${esc(q.why)}`;
+  }
+});
+app.addEventListener('input', e => { if ('w' in e.target.dataset) { const s = store.get('sheet', {}); s[e.target.id] = e.target.value; store.set('sheet', s); } });
+Promise.all(['700 20px Gabarito', '400 20px Hand'].map(x => document.fonts.load(x))).catch(() => {}).then(route); // infographics measure text, so the fonts come first
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
