@@ -29,7 +29,7 @@ const field = (b, n, f) => { const id = `w-${b.id}-${n}-${f.id}`; return `<label
 const V = {
   async library() {
     const { categories, books } = await load('library'), last = store.get('last'), cur = books.find(b => b.id === last?.book) || books.find(b => !b.sample) || books[0];
-    const n = done(cur.id).length, next = n >= cur.chapters ? 'all' : 'c' + (last?.ch || 1);
+    const n = done(cur.id).length, next = n >= cur.chapters ? 'all' : 'c' + (last?.ch ?? 1);
     const list = books.filter(b => cat === 'All' || b.categories.includes(cat));
     return `<div class="w lib top"><div class="head"><h1>Your books</h1><button id="update" data-update><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg><span>Update</span></button></div><p id="news" class="small" role="status">${esc(takeNews())}</p>
 <a class="now" href="#b-${cur.id}-${next}">${cover({ ...cur, coverTitle: '' })}<span><span class="small">${n || last ? 'Continue reading' : 'Start here'}</span><b>${esc(cur.title)}</b>${bar(n / cur.chapters)}<span class="small">${n} of ${cur.chapters} parts done</span></span></a>
@@ -40,17 +40,18 @@ const V = {
     const b = await load(id), d = done(id);
     return `<header class="hero" style="--field:${esc(b.field)}"><div class="w top"><a class="back" href="#library">← Library</a><div class="in">${cover(b)}<div><h1 style="font-size:clamp(25px,7vw,40px)">${esc(b.title)}</h1><p style="margin-top:8px">${esc(b.author)}</p><p class="small">${esc(b.categories.join(', '))}. About ${b.minutes} minutes</p></div></div>${b.sample ? `<p class="sample">${esc(b.sample)}</p>` : ''}</div></header>
 <div class="w"><section><h2>The book in one idea</h2><p class="big">${rich(b.idea)}</p></section>
-<a class="btn" href="#b-${id}-c${b.chapters.find(c => !d.includes(c.n))?.n || 1}">${d.length ? 'Continue' : 'Start chapter 1'}</a>
-<section><h2>Core ideas, in order</h2><ol class="toc">${b.chapters.map(c => `<li class="${d.includes(c.n) ? 'done' : ''}"><a href="#b-${id}-c${c.n}"><span class="num">${d.includes(c.n) ? '✓' : c.n}</span><span><b>${esc(c.short)}</b><span class="soft small">${esc(c.title)}</span></span></a></li>`).join('')}</ol></section>
+<a class="btn" href="#b-${id}-c${b.chapters.find(c => !d.includes(c.n))?.n ?? b.chapters[0].n}">${d.length ? 'Continue' : 'Start reading'}</a>
+<section><h2>Core ideas, in order</h2><ol class="toc">${b.chapters.map(c => `<li class="${d.includes(c.n) ? 'done' : ''}"><a href="#b-${id}-c${c.n}"><span class="num">${d.includes(c.n) ? '✓' : c.n || 'i'}</span><span><b>${esc(c.short)}</b><span class="soft small">${esc(c.title)}</span></span></a></li>`).join('')}</ol></section>
 <div class="rows"><a class="btn" href="#b-${id}-all">Whole book summary</a><a class="btn alt" href="#b-${id}-sheet">My worksheet</a><a class="btn alt" href="#b-${id}-quiz">Quiz me on this book</a></div></div>`;
   },
   async chapter(id, n) {
     const b = await load(id), c = b.chapters.find(x => x.n === n); store.set('last', { book: id, ch: n });
-    const last = n === b.chapters.length;
-    return `<header class="hero" style="--field:${esc(b.field)}"><div class="w top"><a class="back" href="#b-${id}">← ${esc(b.title)}</a>${bar(n / b.chapters.length)}<p style="margin:20px 0 6px;font-weight:700">${esc(c.label || `Chapter ${n} of ${b.chapters.filter(x => !x.label).length}`)}: ${esc(c.title)}</p><h1>${esc(c.short)}</h1></div></header>
+    const at = b.chapters.indexOf(c) + 1, last = at === b.chapters.length;
+    return `<header class="hero" style="--field:${esc(b.field)}"><div class="w top"><a class="back" href="#b-${id}">← ${esc(b.title)}</a>${bar(at / b.chapters.length)}<p style="margin:20px 0 6px;font-weight:700">${esc(c.label || `Chapter ${n} of ${b.chapters.filter(x => !x.label).length}`)}: ${esc(c.title)}</p><h1>${esc(c.short)}</h1></div></header>
 <div class="w"><section><p class="big">${rich(c.idea)}</p></section>
 <figure><h2>${esc(c.graphic.title)}</h2>${Draw.graphic(c.graphic, c.graphic.title + '. ' + c.points.map(p => p.h).join('. '))}</figure>
 <section><h2>What to remember</h2><ul class="pts">${c.points.map((p, i) => `<li>${Draw.icon(p.icon, ['yellow', 'teal', 'coral', 'blue'][i % 4])}<div><h3>${esc(p.h)}</h3><p>${rich(p.t)}</p></div></li>`).join('')}</ul></section>
+${c.extra ? `<figure><h2>${esc(c.extra.title)}</h2>${Draw.graphic(c.extra, c.extra.title + '. ' + c.extra.cards.map(k => `${k.h}: ${k.t}`).join(' '))}</figure>` : ''}
 <div class="note hand">${Draw.icon('arrow', '')}<p>${esc(c.note)}</p></div>
 ${c.quotes.map((q, i) => quote(q, `${id}-${n}-${i}`, b.author)).join('<br>')}
 <section><h2>Try it</h2><p>${esc(c.task.t)}</p>${c.task.fields.map(f => field(b, n, f)).join('')}<p class="soft small" style="margin-top:8px">Saved on this device as you type.</p></section>
@@ -62,7 +63,7 @@ ${c.quotes.map((q, i) => quote(q, `${id}-${n}-${i}`, b.author)).join('<br>')}
     return `<header class="hero" style="--field:${esc(b.field)}"><div class="w top"><a class="back" href="#b-${id}">← ${esc(b.title)}</a><h1 style="margin-top:14px">The whole book</h1></div></header>
 <div class="w"><section class="sum">${s.text.map(p => `<p>${rich(p)}</p>`).join('')}</section>
 <figure><h2>${esc(s.graphic.title)}</h2>${Draw.graphic(s.graphic, s.graphic.title)}</figure>
-<section><h2>Every core idea</h2><ol class="toc">${b.chapters.map(c => `<li><a href="#b-${id}-c${c.n}"><span class="num">${c.n}</span><span><b>${esc(c.short)}</b><span class="small">${esc(c.idea.replace(/==/g, ''))}</span></span></a></li>`).join('')}</ol></section>
+<section><h2>Every core idea</h2><ol class="toc">${b.chapters.map(c => `<li><a href="#b-${id}-c${c.n}"><span class="num">${c.n || 'i'}</span><span><b>${esc(c.short)}</b><span class="small">${esc(c.idea.replace(/==/g, ''))}</span></span></a></li>`).join('')}</ol></section>
 <section><h2>Best quotes</h2><div class="quotes">${b.chapters.flatMap(c => c.quotes.map((q, i) => quote(q, `${id}-${c.n}-${i}`, c.label || 'Chapter ' + c.n))).join('')}</div></section>
 <div class="rows"><a class="btn" href="#b-${id}-quiz">Quiz me on this book</a><a class="btn alt" href="#b-${id}-sheet">My worksheet</a></div></div>`;
   },
