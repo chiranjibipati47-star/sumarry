@@ -13,11 +13,11 @@ const rich = s => esc(s).replace(/==(.+?)==/g, '<mark>$1</mark>');
 const cover = b => `<div class="cover">${b.art ? `<img alt="" src="data:image/svg+xml,${encodeURIComponent(b.art)}"><span>${esc(b.coverTitle ?? b.title)}</span>` : `<img alt="Cover of ${esc(b.title)}" src="${esc(b.cover)}">`}</div>`;
 const bar = p => `<div class="bar"><i style="width:${Math.round(p * 100)}%"></i></div>`;
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const k = Math.random() * (i + 1) | 0; [a[i], a[k]] = [a[k], a[i]]; } return a; };
-const DEEP = [['#9c1d30', '#ffd9b5'], ['#043057', '#f3cfa6'], ['#1d5a56', '#fbd3a8'], ['#5b2a5e', '#ffd0ea'], ['#7a3b12', '#ffd9b0'], ['#22361f', '#e6e3a8'], ['#0f4557', '#ffd3d6'], ['#2a2a66', '#ffe08a']];
+const DEEP = [['#9c1d30', '#ffd9b5'], ['#043057', '#f3cfa6'], ['#1d5a56', '#fbd3a8'], ['#5b2a5e', '#ffd0ea'], ['#7a3b12', '#ffd9b0'], ['#22361f', '#e6e3a8'], ['#0f4557', '#ffd3d6'], ['#2a2a66', '#ffe08a'], ['#1c4a33', '#ffd98f']];
 const deep = b => { const [d, t] = DEEP[b.look ?? 0]; return `--deep:${d};--tint:${t}`; };
 const BANDS = ['#ffd35c', '#c8b6b2', '#ffbdf0', '#8fabe6', '#9db07c', '#ffb08f'];
 const big = c => c.title.length <= 21 ? [c.title, c.short] : [c.short, c.title];
-const bands = (b, d) => `<ol class="bands">${b.chapters.map((c, i) => { const [h, t] = big(c), ok = d.includes(c.n); return `<li class="${ok ? 'done' : ''}" style="z-index:${b.chapters.length - i};background:${BANDS[i % 6]}"><a href="#b-${b.id}-c${c.n}"><div class="w"><span class="num">${ok ? '✓' : c.n || 'i'}</span><span><b>${esc(h)}</b><span class="small">${esc(t)}</span></span>${Draw.icon(c.icon || c.points[0].icon, '')}</div></a></li>`; }).join('')}</ol>`;
+const bands = (b, d) => `<ol class="bands">${b.chapters.map((c, i) => { const [h, t] = big(c), ok = d.includes(c.n); return `<li class="${ok ? 'done' : ''}" style="z-index:${b.chapters.length - i};background:${BANDS[i % 6]}"><a href="#b-${b.id}-c${c.n}"><div class="w"><span class="num">${ok ? '✓' : c.mark || c.n || 'i'}</span><span><b>${esc(h)}</b><span class="small">${esc(t)}</span></span>${Draw.icon(c.icon || c.points[0].icon, '')}</div></a></li>`; }).join('')}</ol>`;
 
 // Day and night switch, on every page. The theme itself is set in index.html, before the first paint.
 const mode = '<button id="mode"><svg class="m" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10Z"/></svg><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/></svg><span class="toNight">Night</span><span class="toDay">Day</span></button>';
@@ -53,7 +53,7 @@ const V = {
   async chapter(id, n) {
     const b = await load(id), c = b.chapters.find(x => x.n === n); store.set('last', { book: id, ch: n });
     const at = b.chapters.indexOf(c) + 1, last = at === b.chapters.length;
-    return `<div class="stack" style="${deep(b)}"><header class="sheet deep"><div class="w top"><a class="back" href="#b-${id}">← ${esc(b.title)}</a><div class="tall" aria-hidden="true">${c.n || 'i'}</div><div class="art">${Draw.icon(c.icon || c.points[0].icon, '')}</div><p class="cap">${esc(c.label || `Chapter ${n} of ${b.chapters.filter(x => !x.label).length}`)}: ${esc(c.title)}</p><h1 style="margin-bottom:20px">${esc(c.short)}</h1>${bar(at / b.chapters.length)}</div></header>
+    return `<div class="stack" style="${deep(b)}"><header class="sheet deep"><div class="w top"><a class="back" href="#b-${id}">← ${esc(b.title)}</a><div class="tall" aria-hidden="true">${c.mark || c.n || 'i'}</div><div class="art">${Draw.icon(c.icon || c.points[0].icon, '')}</div><p class="cap">${esc(c.label || `Chapter ${n} of ${b.chapters.filter(x => !x.label).length}`)}: ${esc(c.title)}</p><h1 style="margin-bottom:20px">${esc(c.short)}</h1>${bar(at / b.chapters.length)}</div></header>
 <div class="sheet sand"><div class="w"><p class="big">${rich(c.idea)}</p></div></div></div><div class="w">
 <figure><h2>${esc(c.graphic.title)}</h2>${Draw.graphic(c.graphic, c.graphic.title + '. ' + c.points.map(p => p.h).join('. '))}</figure>
 <section><h2>What to remember</h2><ul class="pts">${c.points.map((p, i) => `<li>${Draw.icon(p.icon, ['yellow', 'teal', 'coral', 'blue'][i % 4])}<div><h3>${esc(p.h)}</h3><p>${rich(p.t)}</p></div></li>`).join('')}</ul></section>
@@ -69,7 +69,7 @@ ${c.quotes.map((q, i) => quote(q, `${id}-${n}-${i}`, b.author)).join('<br>')}
     return `<header class="sheet deep" style="${deep(b)}"><div class="w top"><a class="back" href="#b-${id}">← ${esc(b.title)}</a><h1 style="margin-top:14px">The whole book</h1></div></header>
 <div class="w"><section class="sum">${s.text.map(p => `<p>${rich(p)}</p>`).join('')}</section>
 <figure><h2>${esc(s.graphic.title)}</h2>${Draw.graphic(s.graphic, s.graphic.title)}</figure>
-<section><h2>Every core idea</h2><ol class="toc">${b.chapters.map(c => `<li><a href="#b-${id}-c${c.n}"><span class="num">${c.n || 'i'}</span><span><b>${esc(c.short)}</b><span class="small">${esc(c.idea.replace(/==/g, ''))}</span></span></a></li>`).join('')}</ol></section>
+<section><h2>Every core idea</h2><ol class="toc">${b.chapters.map(c => `<li><a href="#b-${id}-c${c.n}"><span class="num">${c.mark || c.n || 'i'}</span><span><b>${esc(c.short)}</b><span class="small">${esc(c.idea.replace(/==/g, ''))}</span></span></a></li>`).join('')}</ol></section>
 <section><h2>Best quotes</h2><div class="quotes">${b.chapters.flatMap(c => c.quotes.map((q, i) => quote(q, `${id}-${c.n}-${i}`, c.label || 'Chapter ' + c.n))).join('')}</div></section>
 <div class="rows"><a class="btn" href="#b-${id}-quiz">Quiz me on this book</a><a class="btn alt" href="#b-${id}-sheet">My worksheet</a></div></div>`;
   },
