@@ -20,6 +20,9 @@ const GLASS = { 'Self-help': '#f59a3cb0', Productivity: '#4fae7ab0', Money: '#5a
 const big = c => c.title.length <= 21 ? [c.title, c.short] : [c.short, c.title];
 const bands = (b, d) => `<ol class="bands">${b.chapters.map((c, i) => { const [h, t] = big(c), ok = d.includes(c.n); return `<li class="${ok ? 'done' : ''}" style="z-index:${b.chapters.length - i};background:${BANDS[i % 6]}"><a href="#b-${b.id}-c${c.n}"><div class="w"><span class="num">${ok ? '✓' : c.n || 'i'}</span><span><b>${esc(h)}</b><span class="small">${esc(t)}</span></span>${Draw.icon(c.icon || c.points[0].icon, '')}</div></a></li>`; }).join('')}</ol>`;
 
+// Day and night switch, on every page. The theme itself is set in index.html, before the first paint.
+const mode = '<button id="mode"><svg class="m" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10Z"/></svg><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/></svg><span class="toNight">Night</span><span class="toDay">Day</span></button>';
+
 const saved = () => store.get('quotes', []);
 const quote = (q, id, from) => `<blockquote><p>“${esc(q)}”</p><footer><span>${esc(from)}</span><button class="save" data-q="${id}" aria-pressed="${saved().includes(id)}">${saved().includes(id) ? 'Saved' : 'Save'}</button></footer></blockquote>`;
 
@@ -36,7 +39,7 @@ const V = {
     const { categories, books } = await load('library'), last = store.get('last'), cur = books.find(b => b.id === last?.book) || books.find(b => !b.sample) || books[0];
     const n = done(cur.id).length, next = n >= cur.chapters ? 'all' : 'c' + (last?.ch ?? 1);
     const shelf = c => { const l = books.filter(b => b.categories[0] === c); return l.length ? `<section style="margin:0"><div class="sh"><h2>${esc(c)}</h2><span>${l.length} ${l.length > 1 ? 'books' : 'book'}</span></div><div class="shelf" style="--glass:${GLASS[c]}"><div class="row">${l.map(b => `<a href="#b-${b.id}" aria-label="${esc(b.title)} by ${esc(b.author)}">${cover(b)}</a>`).join('')}<div class="slot">Next book</div></div></div></section>` : ''; };
-    return `<div class="w lib top"><div class="head"><span></span><button id="update" data-update><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg><span>Update</span></button></div><p id="news" class="small" role="status">${esc(takeNews())}</p>
+    return `<div class="w lib top"><div class="head">${mode}<button id="update" data-update><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg><span>Update</span></button></div><p id="news" class="small" role="status">${esc(takeNews())}</p>
 <h1 class="title"><span>My</span><b>BOOKS</b></h1>
 <a class="now" style="${deep(cur)}" href="#b-${cur.id}-${next}"><span class="tall">${n}<small>/${cur.chapters}</small></span><span><span class="small">${n || last ? 'Continue reading' : 'Start here'}</span><b>${esc(cur.title)}</b>${bar(n / cur.chapters)}</span></a>
 <div class="shelves">${[...categories].sort((x, y) => books.filter(b => b.categories[0] === y).length - books.filter(b => b.categories[0] === x).length).map(shelf).join('')}</div></div>`;
@@ -44,7 +47,7 @@ const V = {
   async book(id) {
     const b = await load(id), d = done(id);
     return `<div class="stack" style="${deep(b)}"><header class="sheet deep"><div class="w top"><a class="back" href="#library">← Library</a><div class="pair"><div><span class="tall">${d.length}<small>/${b.chapters.length}</small></span></div>${cover(b)}</div><h1 style="margin-top:20px">${esc(b.title)}</h1><p style="margin-top:10px;font-weight:600">${esc(b.author)}. About ${b.minutes} minutes</p>${b.sample ? `<p class="sample">${esc(b.sample)}</p>` : ''}</div></header>
-<div class="sheet sand"><div class="w"><p class="big">${rich(b.idea)}</p><a class="btn" style="margin-top:22px;background:#0d0d0d;color:#fff" href="#b-${id}-c${b.chapters.find(c => !d.includes(c.n))?.n ?? b.chapters[0].n}">${d.length ? 'Continue' : 'Start reading'}</a></div></div></div>
+<div class="sheet sand"><div class="w"><p class="big">${rich(b.idea)}</p><a class="btn" style="margin-top:22px" href="#b-${id}-c${b.chapters.find(c => !d.includes(c.n))?.n ?? b.chapters[0].n}">${d.length ? 'Continue' : 'Start reading'}</a></div></div></div>
 <div class="w"><section style="margin-bottom:0"><h2>Core ideas, in order</h2></section></div>${bands(b, d)}
 <div class="w"><div class="rows"><a class="btn" href="#b-${id}-all">Whole book summary</a><a class="btn alt" href="#b-${id}-sheet">My worksheet</a><a class="btn alt" href="#b-${id}-quiz">Quiz me on this book</a></div></div>`;
   },
@@ -127,7 +130,7 @@ async function route() {
   try { html = m ? await (m[2] ? V.chapter(m[1], +m[2]) : V[m[3] || 'book'](m[1])) : await (['review', 'quotes'].includes(h) ? V[h]() : V.library()); }
   catch (e) { console.error(e); html = '<div class="w top"><h1>This page did not load</h1><p style="margin:16px 0">Check your connection, then try again.</p><a class="btn" href="#library">Go to your books</a></div>'; }
   if (me !== token) return;
-  app.innerHTML = html; scrollTo(0, 0); app.focus({ preventScroll: true });
+  app.innerHTML = html; if (!document.getElementById('mode')) app.querySelector('.top')?.insertAdjacentHTML('afterbegin', mode); scrollTo(0, 0); app.focus({ preventScroll: true });
   const tab = ['review', 'quotes'].includes(h) ? h : 'library';
   document.querySelectorAll('#tabs a').forEach(a => a.dataset.t === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
 }
@@ -135,7 +138,8 @@ addEventListener('hashchange', route);
 
 app.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
-  if ('update' in t.dataset) update(t);
+  if (t.id === 'mode') setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  else if ('update' in t.dataset) update(t);
   else if (t.dataset.q) {
     const s = saved(), id = t.dataset.q, on = !s.includes(id);
     store.set('quotes', on ? [...s, id] : s.filter(x => x !== id)); t.setAttribute('aria-pressed', on); t.textContent = on ? 'Saved' : 'Save';

@@ -5,10 +5,10 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#eeecea,#141312);--panel:light-dark(#fff,#232120);--ink:light-dark(#0d0d0d,#f6f1ea);--soft:light-dark(#5d5956,#b5aea7);
 --line:light-dark(#d3cecb,#3f3b38);--yellow:#ffd35c;--coral:#ff9a82;--teal:#8fc7b8;--blue:#8fabe6;--on:#0d0d0d;--sand:#fbd3a8;
---mark:#ffd84d;--good:light-dark(#17564f,#8fd6c4);--bad:light-dark(#9c1d30,#ff9f8f)}
+--mark:#ffd84d;--paper:light-dark(#fbd3a8,#33271c);--paperink:light-dark(#0d0d0d,#fdebd6);--good:light-dark(#17564f,#8fd6c4);--bad:light-dark(#9c1d30,#ff9f8f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Hanken,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Hanken,system-ui,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
 h1{font-size:clamp(34px,9vw,54px);font-weight:800;letter-spacing:-.035em;line-height:1}h2{font-size:27px;font-weight:800;letter-spacing:-.03em}h3{font-size:19px;font-weight:800;letter-spacing:-.015em}
@@ -29,7 +29,7 @@ nav#tabs{position:fixed;inset:auto 0 calc(14px + env(safe-area-inset-bottom,0px)
 .cover img{width:100%;height:100%;object-fit:cover;display:block}
 .cover:after{content:"";position:absolute;inset:0 auto 0 0;width:7px;background:#1b1f3b2e}
 .cover span{position:absolute;inset:8% 9% auto 13%;letter-spacing:-.03em;font:800 1em/1 Hanken,sans-serif;color:#1b1f3b}
-.bar{height:8px;border-radius:4px;background:#1b1f3b2b;overflow:hidden}.bar i{display:block;height:100%;background:currentColor;border-radius:4px}
+.bar{height:8px;border-radius:4px;background:light-dark(#1b1f3b2b,#ffffff2e);overflow:hidden}.bar i{display:block;height:100%;background:currentColor;border-radius:4px}
 .back{display:inline-flex;align-items:center;min-height:44px;font-weight:800;text-decoration:none;gap:6px}
 .sample{background:var(--yellow);color:var(--on);border-radius:10px;padding:10px 14px;font-size:15px;margin-top:18px}
 .big{font:700 clamp(23px,6.2vw,30px)/1.24 Hanken,sans-serif;text-wrap:pretty}
@@ -61,8 +61,8 @@ label{display:block;font-weight:700;margin:16px 0 6px}textarea{width:100%;min-he
 /* stacked sheets: each one overlaps the next */
 .stack{--n:0}.sheet{position:relative;border-radius:0 0 38px 38px;box-shadow:0 10px 22px #0000003d;padding-bottom:30px}.sheet+.sheet{margin-top:-38px;padding-top:68px}
 .stack>:nth-child(1){z-index:4}.stack>:nth-child(2){z-index:3}
-.deep{background:var(--deep);color:var(--tint)}.sand{background:var(--sand);color:var(--on)}
-.sand mark{background:var(--deep);color:#fff}
+.deep{background:var(--deep);color:var(--tint)}.sand{background:var(--paper);color:var(--paperink)}
+.sand mark{background:light-dark(var(--deep),var(--tint));color:light-dark(#fff,#0d0d0d)}
 .deep .bar{background:#ffffff2e}
 .tall{font:600 clamp(190px,56vw,300px)/.98 Antonio,Impact,sans-serif;letter-spacing:-.03em;margin-left:-.03em}
 .deep .art{position:absolute;right:max(20px,calc(50% - 320px));top:calc(84px + env(safe-area-inset-top,0px));width:min(38vw,190px);opacity:.95}.deep .art svg{display:block;width:100%}
@@ -91,3 +91,11 @@ label{display:block;font-weight:700;margin:16px 0 6px}textarea{width:100%;min-he
 blockquote:nth-of-type(4n+2){background:#ffbdf0}blockquote:nth-of-type(4n+3){background:var(--blue)}blockquote:nth-of-type(4n){background:var(--teal)}
 .shelf:after{height:54px}.shelf .row{padding-bottom:14px}
 .sheet.deep+.w{padding-top:1px}
+/* day and night switch: the button names the mode you would change to */
+#mode{position:absolute;z-index:5;right:max(20px,calc(50% - 320px));top:calc(22px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--panel);font-weight:700;cursor:pointer;flex:none}
+.head{display:flex;align-items:center;justify-content:space-between}.head #mode{position:static}.deep #mode{background:#ffffff26}
+#mode svg{width:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+:root[data-theme=dark] :is(#mode .m,#mode .toNight),:root:not([data-theme=dark]) :is(#mode .s,#mode .toDay){display:none}
+.back{max-width:calc(100% - 118px)}
+/* night: the bright cards are a little softer, their dark text stays easy to read */
+:root[data-theme=dark] :is(.bands li,blockquote,.cover,.sample){filter:brightness(.88)}

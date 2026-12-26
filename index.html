@@ -15,6 +15,17 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="app.css">
+<script>
+// Day or night, before the first paint: the saved choice, or else the phone's own setting.
+(() => {
+  const root = document.documentElement, dark = matchMedia('(prefers-color-scheme: dark)');
+  let choice = null; try { choice = JSON.parse(localStorage.getItem('samury.theme')); } catch {}
+  const apply = t => { root.dataset.theme = t; document.querySelectorAll('meta[name=theme-color]').forEach(m => { m.content = t === 'dark' ? '#141312' : '#eeecea'; }); };
+  window.setTheme = t => { choice = t; try { localStorage.setItem('samury.theme', JSON.stringify(t)); } catch {} apply(t); };
+  apply(choice || (dark.matches ? 'dark' : 'light'));
+  dark.addEventListener('change', () => { if (!choice) apply(dark.matches ? 'dark' : 'light'); });
+})();
+</script>
 </head>
 <body>
 <main id="app" tabindex="-1"><p class="wait">Opening your library</p></main>
