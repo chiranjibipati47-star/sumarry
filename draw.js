@@ -77,7 +77,7 @@ const Draw = (() => {
       y += 108;
       for (const [a, b] of g.rows) {
         const h = Math.max(lines(a, 124, 19), lines(b, 124, 19)) * 22 + 20;
-        s += icon(g.leftMark || 'cross', 26, y + h / 2, 17, C.coral) + text(42, y + h / 2, a, { w: 124, at: 'start', size: 19 }) + icon(g.rightMark || 'tick', 198, y + h / 2, 17, C.teal) + text(214, y + h / 2, b, { w: 124, at: 'start', size: 19 });
+        s += (g.leftMark === 'none' ? '' : icon(g.leftMark || 'cross', 26, y + h / 2, 17, C.coral)) + text(42, y + h / 2, a, { w: 124, at: 'start', size: 19 }) + (g.rightMark === 'none' ? '' : icon(g.rightMark || 'tick', 198, y + h / 2, 17, C.teal)) + text(214, y + h / 2, b, { w: 124, at: 'start', size: 19 });
         y += h; s += line(18, y, 342, y, { stroke: 'var(--line)', w: 1.5 });
       }
       return [s, y + 12];
