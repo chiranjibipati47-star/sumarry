@@ -172,11 +172,11 @@ const Draw = (() => {
       g.stops.forEach((o, i) => { const [x, y] = pts[i]; s += circle(x, y, 46, col(o, i)) + icon(o.icon, x, y - 15, 32, ON) + text(x, y + 17, o.h, { size: 16.5, w: 82, on: 1 }) + circle(x - 38, y - 32, 13, 'plain') + text(x - 38, y - 32, i + 1, { size: 16, head: 1 }); });
       return [s, pts[n - 1][1] + 62];
     },
-    // what shows and what is underneath: {top:{h,t}, layers:[{h,t} x2]}
+    // what shows and what is underneath: {top:{h,t}, layers:[{h,t} x1 or x2]}
     iceberg(g) {
-      const water = 128, sh = (d, c) => P(d, { fill: C[c] });
-      return [`<path d="M0 ${water}H360V400H0Z" fill="var(--blue)" opacity=".28"/>` + sh('M108 128L140 62L172 26L206 54L232 72L256 128Z', 'plain') + sh('M62 128L298 128L318 190L300 256L52 256L38 186Z', 'yellow') + sh('M52 256L300 256L266 330L206 382L150 376L86 322Z', 'coral') +
-        P('M4 128q10-8 20 0t20 0M304 128q10-8 20 0t20 0', { stroke: INK }) + text(182, 88, g.top.h, { size: 19, head: 1, w: 90 }) + text(60, 42, g.top.t, { size: 17, w: 104 }) + arrow(92, 66, 128, 84, .15) + text(178, 164, g.layers[0].h, { size: 21, head: 1, on: 1 }) + text(178, 210, g.layers[0].t, { size: 18, w: 226, on: 1 }) + text(178, 282, g.layers[1].h, { size: 21, head: 1, on: 1 }) + text(178, 322, g.layers[1].t, { size: 18, w: 160, on: 1 }), 400];
+      const water = 128, sh = (d, c) => P(d, { fill: C[c] }), [one, two] = g.layers;
+      return [`<path d="M0 ${water}H360V400H0Z" fill="var(--blue)" opacity=".28"/>` + sh('M108 128L140 62L172 26L206 54L232 72L256 128Z', 'plain') + (two ? sh('M62 128L298 128L318 190L300 256L52 256L38 186Z', 'yellow') + sh('M52 256L300 256L266 330L206 382L150 376L86 322Z', 'coral') : sh('M62 128L298 128L318 190L300 256L266 330L206 382L150 376L86 322L52 256L38 186Z', 'yellow')) +
+        P('M4 128q10-8 20 0t20 0M304 128q10-8 20 0t20 0', { stroke: INK }) + text(182, 88, g.top.h, { size: 19, head: 1, w: 90 }) + text(60, 42, g.top.t, { size: 17, w: 104 }) + arrow(92, 66, 128, 84, .15) + text(178, two ? 164 : 204, one.h, { size: 21, head: 1, on: 1 }) + text(178, two ? 210 : 254, one.t, { size: 18, w: 226, on: 1 }) + (two ? text(178, 282, two.h, { size: 21, head: 1, on: 1 }) + text(178, 322, two.t, { size: 18, w: 160, on: 1 }) : ''), 400];
     },
     // stepping stones over a river: {from, to, stones:[text]}
     stones(g) {
